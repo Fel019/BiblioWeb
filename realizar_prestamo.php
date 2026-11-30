@@ -5,7 +5,7 @@ session_start();
 // Solo portal de usuarios
 if (
     !isset($_SESSION['usuario']) ||
-    !in_array($_SESSION['rol'], ['alumno', 'profesor', 'administrativo'])
+    !in_array($_SESSION['rol'], ['alumno', 'profesor'])
 ) {
     header("Location: sin_permiso.php");
     exit;
@@ -19,125 +19,21 @@ if (!in_array($categoriaSeleccionada, $categorias, true)) {
     $categoriaSeleccionada = '';
 }
 
+require_once 'includes/solicitudes_web.php';
+$cuenta = biblioSesion($conn);
+biblioVencer($conn);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-    $libro_id  = (int) $_POST['libro_id'];
-    $cantidad  = (int) $_POST['cantidad'];
-    $usuario_id = (int) $_SESSION['id'];
-
-    $fecha_prestamo   = $_POST['fecha_prestamo'] ?? '';
-    $fecha_devolucion = $_POST['fecha_devolucion'] ?? '';
-
-    if ($cantidad < 1) {
-        $error = "La cantidad debe ser mínimo 1.";
-    } elseif (!$fecha_prestamo || !$fecha_devolucion) {
-        $error = "Selecciona la fecha de préstamo y la fecha de devolución.";
-    } elseif ($fecha_devolucion < $fecha_prestamo) {
-        $error = "La fecha de devolución no puede ser anterior a la fecha de préstamo.";
-    } else {
-
-        try {
-
-            $conn->beginTransaction();
-
-            // Bloquear libro mientras se procesa el préstamo
-            $verificar = $conn->prepare("
-                SELECT
-                    id,
-                    titulo,
-                    cantidad_total,
-                    disponible
-                FROM libros
-                WHERE id = :id
-                FOR UPDATE
-            ");
-
-            $verificar->execute([
-                ':id' => $libro_id
-            ]);
-
-            $libro = $verificar->fetch(PDO::FETCH_ASSOC);
-
-            if (!$libro) {
-                throw new Exception("El libro seleccionado no existe.");
-            }
-
-            $disponibles = (int) $libro['disponible'];
-
-            if ($cantidad > $disponibles) {
-                throw new Exception(
-                    "Solo hay {$disponibles} ejemplar(es) disponible(s)."
-                );
-            }
-
-            // Crear préstamo
-            $stmt = $conn->prepare("
-                INSERT INTO prestamos
-                (
-                    usuario_id,
-                    libro_id,
-                    cantidad,
-                    fecha_prestamo,
-                    fecha_devolucion,
-                    estado
-                )
-                VALUES
-                (
-                    :usuario_id,
-                    :libro_id,
-                    :cantidad,
-                    :fecha_prestamo,
-                    :fecha_devolucion,
-                    'prestado'
-                )
-            ");
-
-            $stmt->execute([
-                ':usuario_id'      => $usuario_id,
-                ':libro_id'        => $libro_id,
-                ':cantidad'        => $cantidad,
-                ':fecha_prestamo'  => $fecha_prestamo,
-                ':fecha_devolucion'=> $fecha_devolucion
-            ]);
-
-            // Actualizar inventario
-            $nuevoDisponible = $disponibles - $cantidad;
-
-            $nuevoEstado =
-                ($nuevoDisponible > 0)
-                ? 'Disponible'
-                : 'No_disponible';
-
-            $update = $conn->prepare("
-                UPDATE libros
-                SET
-                    disponible = :disponible,
-                    estado = :estado
-                WHERE id = :id
-            ");
-
-            $update->execute([
-                ':disponible' => $nuevoDisponible,
-                ':estado'     => $nuevoEstado,
-                ':id'         => $libro_id
-            ]);
-
-            $conn->commit();
-
-            header("Location: prestamos_usuario.php?mensaje=prestamo_creado");
-            exit;
-
-        } catch (Throwable $e) {
-
-            if ($conn->inTransaction()) {
-                $conn->rollBack();
-            }
-
-            $error = $e->getMessage();
-        }
-    }
+    biblioCsrf();
+    try {
+        $inicio = DateTimeImmutable::createFromFormat('!Y-m-d', (string)($_POST['fecha_prestamo'] ?? ''));
+        $fin = DateTimeImmutable::createFromFormat('!Y-m-d', (string)($_POST['fecha_devolucion'] ?? ''));
+        if (!$inicio || !$fin || $inicio->format('Y-m-d') !== $_POST['fecha_prestamo'] || $fin->format('Y-m-d') !== $_POST['fecha_devolucion']) throw new DomainException('Las fechas no son válidas.');
+        $dias = (int)$inicio->diff($fin)->format('%r%a');
+        biblioSolicitar($conn, (int)$cuenta['id'], (int)($_POST['libro_id'] ?? 0), (int)($_POST['cantidad'] ?? 0), $dias);
+        header('Location: solicitudes.php'); exit;
+    } catch (DomainException $e) { $error = $e->getMessage(); }
+    catch (Throwable $e) { error_log('Solicitud: '.$e->getMessage()); $error = 'No se pudo registrar la solicitud. Revisa Mis solicitudes antes de reintentar.'; }
 }
-
 // Solo se cargan los libros disponibles de la categoría elegida.
 $libros = [];
 if ($categoriaSeleccionada !== '') {
@@ -159,13 +55,13 @@ if ($categoriaSeleccionada !== '') {
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Generar Préstamo | BiblioWeb</title>
+    <title>Solicitar libro | BiblioWeb</title>
 
     <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     >
-    <link rel="stylesheet" href="estilos.css?v=identidad20261019">
+    <link rel="stylesheet" href="estilos.css?v=20260916">
 
     <style>
 
@@ -267,7 +163,7 @@ if ($categoriaSeleccionada !== '') {
     <a href="index.php" title="Inicio"><i class="fa-solid fa-house"></i><span> Inicio</span></a>
     <a href="libros_disponibles.php" title="Catálogo"><i class="fa-solid fa-book-open"></i><span> Catálogo</span></a>
     <a class="active" href="prestamos_usuario.php" title="Mis préstamos"><i class="fa-solid fa-calendar-check"></i><span> Préstamos</span></a>
-    <a class="portal-exit" href="logout.php" title="Cerrar sesión"><i class="fa-solid fa-arrow-right-from-bracket"></i><span> Salir</span></a>
+    <a href="solicitudes.php">Solicitudes</a><?php include __DIR__.'/includes/avisos_widget.php'; ?><a class="portal-exit" href="logout.php" title="Cerrar sesión"><i class="fa-solid fa-arrow-right-from-bracket"></i><span> Salir</span></a>
   </nav>
 </header>
 
@@ -275,9 +171,9 @@ if ($categoriaSeleccionada !== '') {
 
     <h2>
         <i class="fa-solid fa-hand-holding-book"></i>
-        Generar un Nuevo Préstamo
+        Solicitar un libro
     </h2>
-    <p class="form-helper">Elige una categoría, selecciona el libro y define las fechas de tu préstamo.</p>
+    <p class="form-helper">Elige un libro y un plazo de 1 a 30 días. Las fechas indican la duración deseada: el préstamo comenzará el día de la entrega, después de la aprobación.</p>
 
 
     <?php if (!empty($error)): ?>
@@ -301,7 +197,7 @@ if ($categoriaSeleccionada !== '') {
         </select>
     </form>
 
-    <form method="POST" class="loan-form">
+    <form method="POST" class="loan-form"><?php echo biblioToken(); ?>
 
         <input type="hidden" name="categoria" value="<?php echo htmlspecialchars($categoriaSeleccionada); ?>">
 
@@ -343,29 +239,33 @@ if ($categoriaSeleccionada !== '') {
             type="number"
             name="cantidad"
             min="1"
-            value="1"
+            value="<?php echo max(1, (int) ($_POST['cantidad'] ?? 1)); ?>"
             required
         >
 
         <div class="loan-date-grid">
             <div>
-                <label for="fecha_prestamo">4. Fecha de préstamo</label>
+                <label for="fecha_prestamo">4. Inicio orientativo</label>
                 <input id="fecha_prestamo" type="date" name="fecha_prestamo" value="<?php echo htmlspecialchars($_POST['fecha_prestamo'] ?? date('Y-m-d')); ?>" required>
             </div>
             <div>
-                <label for="fecha_devolucion">5. Fecha de devolución</label>
+                <label for="fecha_devolucion">5. Fin orientativo</label>
                 <input id="fecha_devolucion" type="date" name="fecha_devolucion" value="<?php echo htmlspecialchars($_POST['fecha_devolucion'] ?? date('Y-m-d', strtotime('+7 days'))); ?>" required>
             </div>
         </div>
 
 
+        <?php if ($categoriaSeleccionada !== '' && !$libros): ?>
+            <p role="status">No hay ejemplares disponibles en esta categoría. Selecciona otra categoría.</p>
+        <?php endif; ?>
         <button
             type="submit"
             class="btn btn-success"
+            <?php echo !$libros ? 'disabled' : ''; ?>
         >
 
             <i class="fa-solid fa-plus"></i>
-            Confirmar Préstamo
+            Enviar solicitud
 
         </button>
 
@@ -383,6 +283,7 @@ if ($categoriaSeleccionada !== '') {
     </form>
 
 </div>
+
 
 </body>
 

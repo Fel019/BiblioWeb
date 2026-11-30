@@ -2,9 +2,12 @@
 
 include 'conexion.php';
 session_start();
+require_once __DIR__.'/includes/solicitudes_web.php';
 include 'verificar_rol.php';
 
 verificarRol(['administrador', 'bibliotecario']);
+biblioSesion($conn);
+biblioVencer($conn);
 
 if (!isset($_SESSION['usuario'])) {
     header("Location: login.php");
@@ -20,6 +23,7 @@ if (
     $_SERVER['REQUEST_METHOD'] === 'POST'
     && isset($_POST['registrar_prestamo'])
 ) {
+    biblioCsrf();
 
     $id_usuario       = (int) $_POST['id_usuario'];
     $id_libro         = (int) $_POST['id_libro'];
@@ -36,6 +40,11 @@ if (
         try {
 
             $conn->beginTransaction();
+            biblioUsuario($conn, (int)$_SESSION['id'], true);
+            biblioUsuario($conn, $id_usuario);
+            if (biblioOcupados($conn, $id_usuario) + $cantidad > biblioLimite()) {
+                throw new DomainException('El usuario supera el límite de ejemplares entre reservas y préstamos activos.');
+            }
 
             // Bloquear libro mientras se procesa el préstamo
             $stmt = $conn->prepare("
@@ -449,7 +458,7 @@ $prestamos = $stmtPrestamos->fetchAll(PDO::FETCH_ASSOC);
 
     <link
         rel="stylesheet"
-        href="estilos.css?v=identidad20261019"
+        href="estilos.css?v=20260916"
     >
 
     <link
@@ -457,7 +466,7 @@ $prestamos = $stmtPrestamos->fetchAll(PDO::FETCH_ASSOC);
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     >
 
-</head>
+<link rel="stylesheet" href="assets/estados.css?v=20261012"></head>
 
 
 <body>
@@ -482,32 +491,12 @@ $prestamos = $stmtPrestamos->fetchAll(PDO::FETCH_ASSOC);
 
     <div class="navbar-center">
 
-        <nav class="nav-tabs">
-
-            <a href="libros.php">
-                Gestión de Libros
-            </a>
-
-            <a
-                href="prestamos.php"
-                class="active">
-                Préstamos
-            </a>
-
-            <a href="usuarios.php">
-                Usuarios
-            </a>
-
-            <a href="reportes.php">
-                Reportes
-            </a>
-
-        </nav>
+        <?php include __DIR__.'/includes/gestion_nav.php'; ?>
 
     </div>
 
 
-    <div class="navbar-right">
+    <div class="navbar-right"><?php include __DIR__.'/includes/avisos_widget.php'; ?>
 
         <span>
 
@@ -613,6 +602,7 @@ $prestamos = $stmtPrestamos->fetchAll(PDO::FETCH_ASSOC);
                 <form
                     method="POST"
                     action="prestamos.php">
+                    <?= biblioToken() ?>
 
 
                     <input
@@ -902,7 +892,7 @@ $prestamos = $stmtPrestamos->fetchAll(PDO::FETCH_ASSOC);
                                 <?php if ($prestamo['estado'] === 'prestado'): ?>
 
 
-                                    <span class="badge badge-warning">
+                                    <span class="badge estado-prestado">
 
                                         ⌛ En préstamo
 
@@ -912,7 +902,7 @@ $prestamos = $stmtPrestamos->fetchAll(PDO::FETCH_ASSOC);
                                 <?php else: ?>
 
 
-                                    <span class="badge badge-success">
+                                    <span class="badge estado-devuelto">
 
                                         ✓ Devuelto
 
@@ -998,6 +988,7 @@ $prestamos = $stmtPrestamos->fetchAll(PDO::FETCH_ASSOC);
 
 
 </main>
+
 
 
 </body>

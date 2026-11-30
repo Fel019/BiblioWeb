@@ -3,8 +3,8 @@ include 'conexion.php';
 session_start();
 include 'verificar_rol.php';
 
-// Portal disponible para alumnos, profesores y personal administrativo.
-verificarRol(['alumno', 'profesor', 'administrativo']);
+// Portal disponible para alumnos y profesores.
+verificarRol(['alumno', 'profesor']);
 
 // Si no hay sesión, redirige
 if (!isset($_SESSION['usuario']) || !isset($_SESSION['id'])) {
@@ -32,7 +32,7 @@ $prestamos = $stmt->fetchAll(PDO::FETCH_ASSOC);
   <meta charset="UTF-8">
   <title>Mis Préstamos | BiblioWeb</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="estilos.css?v=identidad20261019">
+  <link rel="stylesheet" href="estilos.css?v=20260916">
   <style>
     body {
       background-color: #f5f7fa;
@@ -123,7 +123,7 @@ $prestamos = $stmt->fetchAll(PDO::FETCH_ASSOC);
       box-shadow: 0 6px 12px rgba(0, 123, 255, 0.35);
     }
   </style>
-</head>
+<link rel="stylesheet" href="assets/estados.css?v=20261012"></head>
 <body class="portal-user portal-loans">
   <header class="portal-topbar">
     <a class="portal-brand" href="index.php"><img src="assets/Llanoverde.png" alt=""><span>Institución Educativa<br>Llano Verde Sede Calimio Desepaz</span></a>
@@ -131,14 +131,14 @@ $prestamos = $stmt->fetchAll(PDO::FETCH_ASSOC);
       <a href="index.php" title="Inicio"><i class="fa-solid fa-house"></i><span> Inicio</span></a>
       <a href="libros_disponibles.php" title="Catálogo"><i class="fa-solid fa-book-open"></i><span> Catálogo</span></a>
       <a class="active" href="prestamos_usuario.php" title="Mis préstamos"><i class="fa-solid fa-calendar-check"></i><span> Préstamos</span></a>
-      <a class="portal-exit" href="logout.php" title="Cerrar sesión"><i class="fa-solid fa-arrow-right-from-bracket"></i><span> Salir</span></a>
+      <a href="solicitudes.php">Solicitudes</a><?php include __DIR__.'/includes/avisos_widget.php'; ?><a class="portal-exit" href="logout.php" title="Cerrar sesión"><i class="fa-solid fa-arrow-right-from-bracket"></i><span> Salir</span></a>
     </nav>
   </header>
   <div class="contenedor">
     <div class="encabezado">
       <h2><i class="fa-solid fa-book"></i> Mis Préstamos</h2>
       <a href="realizar_prestamo.php" class="btn-agregar">
-        <i class="fa-solid fa-plus"></i> Realizar Préstamo
+        <i class="fa-solid fa-plus"></i> Solicitar libro
       </a>
     </div>
     <div class="loan-summary"><i class="fa-solid fa-book-open-reader"></i> Aquí puedes consultar el estado y las fechas de devolución de todos tus préstamos.</div>
@@ -159,7 +159,7 @@ $prestamos = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <?php
         if ($prestamos && count($prestamos) > 0) {
           foreach ($prestamos as $p) {
-            $badgeClass = $p['estado'] === 'pendiente' ? 'badge-warning' : 'badge-success';
+            $badgeClass = ['prestado'=>'estado-prestado','devuelto'=>'estado-devuelto','pendiente'=>'estado-pendiente','rechazado'=>'estado-rechazada'][$p['estado']] ?? 'estado-neutral';
             echo "<tr>
                     <td>{$p['titulo']}</td>
                     <td>{$p['autor']}</td>
@@ -181,5 +181,6 @@ $prestamos = $stmt->fetchAll(PDO::FETCH_ASSOC);
       <i class="fa-solid fa-arrow-left"></i> Volver al Inicio
     </a>
   </div>
+
 </body>
 </html>

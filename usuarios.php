@@ -30,13 +30,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['registrar_usuario']))
     $rolesPermitidos = [
         'alumno',
         'profesor',
-        'administrativo',
         'bibliotecario',
         'administrador'
     ];
 
     if (!in_array($rol, $rolesPermitidos, true)) {
-        $rol = 'alumno';
+        $error = 'Selecciona un rol válido.';
     }
 
     // Verificar correo duplicado
@@ -50,7 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['registrar_usuario']))
         ':correo' => $correo
     ]);
 
-    if ($check->fetchColumn() > 0) {
+    if (isset($error)) {
+        // El rol enviado no es válido; no crear la cuenta.
+    } elseif ($check->fetchColumn() > 0) {
 
         $error = "El correo ya está registrado.";
 
@@ -141,18 +142,19 @@ if (isset($_GET['eliminar'])) {
 
 $condiciones = [];
 $params = [];
-$rolesDisponibles = ['alumno', 'profesor', 'administrativo', 'bibliotecario', 'administrador'];
+$rolesDisponibles = ['alumno', 'profesor', 'bibliotecario', 'administrador'];
 $rolFiltro = trim($_GET['rol'] ?? '');
 $stmtConteoRoles = $conn->query("SELECT rol, COUNT(*) AS total FROM usuarios GROUP BY rol");
 $conteoRoles = $stmtConteoRoles->fetchAll(PDO::FETCH_KEY_PAIR);
 
-if (!empty($_GET['q'])) {
+if (trim($_GET['q'] ?? '') !== '') {
 
     $q = "%" . trim($_GET['q']) . "%";
 
-    $condiciones[] = "(nombre LIKE :q OR correo LIKE :q)";
+    $condiciones[] = "(nombre LIKE :nombre_busqueda OR correo LIKE :correo_busqueda)";
 
-    $params[':q'] = $q;
+    $params[':nombre_busqueda'] = $q;
+    $params[':correo_busqueda'] = $q;
 }
 
 if (in_array($rolFiltro, $rolesDisponibles, true)) {
@@ -218,7 +220,7 @@ $usuarios = $stmtUsuarios->fetchAll(PDO::FETCH_ASSOC);
 
     <link
         rel="stylesheet"
-        href="estilos.css?v=identidad20261019"
+        href="estilos.css?v=20260916"
     >
 
     <link
@@ -251,32 +253,12 @@ $usuarios = $stmtUsuarios->fetchAll(PDO::FETCH_ASSOC);
 
     <div class="navbar-center">
 
-        <nav class="nav-tabs">
-
-            <a href="libros.php">
-                Gestión de Libros
-            </a>
-
-            <a href="prestamos.php">
-                Préstamos
-            </a>
-
-            <a
-                href="usuarios.php"
-                class="active">
-                Usuarios
-            </a>
-
-            <a href="reportes.php">
-                Reportes
-            </a>
-
-        </nav>
+        <?php include __DIR__.'/includes/gestion_nav.php'; ?>
 
     </div>
 
 
-    <div class="navbar-right">
+    <div class="navbar-right"><?php include __DIR__.'/includes/avisos_widget.php'; ?>
 
         <span>
 
@@ -400,6 +382,9 @@ $usuarios = $stmtUsuarios->fetchAll(PDO::FETCH_ASSOC);
             <?php endif; ?>
 
 
+            <?php if (($_GET['mensaje'] ?? '') === 'actualizado'): ?>
+                <div class="alert alert-success">✅ Usuario actualizado correctamente.</div>
+            <?php endif; ?>
             <?php if (isset($_GET['mensaje']) && $_GET['mensaje'] === 'registrado'): ?>
 
                 <div class="alert alert-success">
@@ -471,11 +456,6 @@ $usuarios = $stmtUsuarios->fetchAll(PDO::FETCH_ASSOC);
 
                     <option value="profesor">
                         Profesor
-                    </option>
-
-
-                    <option value="administrativo">
-                        Administrativo
                     </option>
 
 
@@ -694,6 +674,7 @@ $usuarios = $stmtUsuarios->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
 </main>
+
 
 
 </body>

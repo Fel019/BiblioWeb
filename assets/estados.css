@@ -1,0 +1,6 @@
+/* Estados compartidos entre solicitudes y préstamos. El texto identifica siempre el estado. */
+.badge.estado-prestado,.solicitud-estado.estado-entregada{background:#e4efff!important;color:#174e96!important}
+.badge.estado-devuelto,.solicitud-estado.estado-aprobada{background:#e1f3e8!important;color:#17613b!important}
+.badge.estado-pendiente,.solicitud-estado.estado-pendiente{background:#fff1cd!important;color:#785400!important}
+.badge.estado-rechazada,.solicitud-estado.estado-rechazada{background:#fde5e8!important;color:#a1243b!important}
+.badge.estado-neutral,.solicitud-estado.estado-vencida{background:#edf0f4!important;color:#526074!important}

@@ -1,6 +1,5 @@
 # 📚 BiblioWeb — Sistema de Gestión de Biblioteca
 
-> Proyecto académico desarrollado por **Andrés Astudillo**  
 > Desarrollado con fines educativos para la administración digital de bibliotecas, control de préstamos, gestión de usuarios y generación de reportes.
 
 ---

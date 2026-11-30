@@ -1,0 +1,26 @@
+/* Vista exclusiva del historial lector; no modifica el panel de gestión. */
+body.portal-requests main.solicitudes-contenido:has(.lector-solicitudes){display:block;min-height:0;margin:24px auto 40px;padding:28px;width:min(1080px,calc(100% - 32px));box-sizing:border-box}
+.lector-solicitudes{width:100%;color:#24394c;text-align:left}
+.lector-solicitudes .historial-cabecera{padding:0;margin:0 0 22px;align-items:center}
+.lector-eyebrow{display:block;font-size:11px;letter-spacing:.12em;font-weight:800;color:#26796d;margin-bottom:8px}
+.lector-solicitudes .historial-cabecera h1{font-size:30px;letter-spacing:-.035em;color:#24394c}
+.lector-solicitudes .historial-cabecera p{font-size:14px;line-height:1.6;color:#586c80;max-width:520px}
+.lector-solicitudes .historial-catalogo{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#146f64;white-space:nowrap;padding:13px 18px;min-height:44px}
+.lector-guia{display:flex;gap:12px;align-items:flex-start;padding:15px 18px;background:#edf7f5;border:1px solid #d6eae5;border-radius:10px;margin:0 0 24px;color:#365e57}
+.lector-guia>i{margin-top:4px;color:#146f64}.lector-guia p{font-size:13px;line-height:1.7;margin:0}.lector-guia strong{font-weight:650}
+.lector-solicitudes .historial-filtros{gap:6px;padding:0 0 16px;margin:0;border-color:#e2e9ee}
+.lector-solicitudes .historial-filtros a{border-radius:8px;padding:11px 13px;font-size:12px;min-height:44px;display:inline-flex;align-items:center;background:#f3f5f8;color:#526477;border:1px solid transparent}
+.lector-solicitudes .historial-filtros a.selected{color:#126457;background:#e5f3ef;border-color:#9ecbbf}
+.lector-solicitudes a:focus-visible,.lector-solicitudes summary:focus-visible{outline:3px solid #087df5;outline-offset:3px}
+.lector-solicitudes a:hover{text-decoration:underline}
+.lector-solicitudes .historial-resumen{align-items:center;margin:20px 0 12px;font-size:13px}
+.historial-resumen h2{font-size:16px;margin:0;color:#31485c;display:flex;gap:8px;align-items:center}.historial-resumen h2 span{font-size:12px;padding:3px 8px;border-radius:6px;background:#edf1f5;color:#526477}
+.lector-solicitudes .historial-libro{padding:20px;margin:0 0 12px;gap:16px;border-color:#dfe7ed;box-shadow:0 2px 6px #233a4d05}
+.lector-solicitudes .historial-libro.lector-aprobada{border-left:4px solid #21815e;background:#fcfffd}
+.lector-solicitudes .historial-libro-icon{width:44px;height:54px;font-size:20px;background:#eef3f8;color:#58718a}
+.lector-titulo{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.lector-titulo h3{font-size:17px;line-height:1.45;margin:0;color:#283e52;overflow-wrap:anywhere}.lector-titulo .solicitud-estado{display:inline-flex;align-items:center;gap:6px;font-size:11px;flex-shrink:0}
+.lector-solicitudes .historial-fecha{color:#627487;font-size:12px;margin:7px 0 14px}
+.lector-siguiente{background:#f5f8fb;border-radius:8px;padding:13px 15px;font-size:13px}.lector-aprobada .lector-siguiente{background:#edf8f1}.lector-siguiente strong{color:#344f65;font-size:13px}.lector-aprobada .lector-siguiente strong{color:#17613b}.lector-solicitudes .lector-siguiente p{font-size:13px;margin:4px 0 0;line-height:1.65;color:#536a7e}.lector-siguiente a{display:inline-block;font-size:13px;font-weight:650;margin-top:8px;padding:4px 0;color:#176b85}
+.lector-detalles{margin-top:12px}.lector-detalles summary{font-size:12px;font-weight:500;color:#52697d;padding:6px 0;cursor:pointer}.lector-detalles dl{display:flex;gap:24px;flex-wrap:wrap;font-size:12px;margin:8px 0}.lector-detalles dt{color:#66788a}.lector-detalles dd{margin:4px 0;color:#32495e}.lector-detalles small{font-size:11px}
+.lector-solicitudes .historial-vacio{padding:36px 20px}.historial-vacio h3{margin:0;font-size:18px}.lector-solicitudes .historial-vacio p{color:#586c80}
+@media(max-width:650px){body.portal-requests main.solicitudes-contenido:has(.lector-solicitudes){padding:20px 16px;margin-top:16px;width:calc(100% - 24px)}.lector-solicitudes .historial-cabecera{gap:16px}.lector-solicitudes .historial-cabecera h1{font-size:26px}.lector-solicitudes .historial-catalogo{width:100%}.lector-solicitudes .historial-filtros{flex-wrap:nowrap;overflow-x:auto;padding-bottom:12px}.lector-solicitudes .historial-filtros a{flex-shrink:0}.lector-solicitudes .historial-resumen{align-items:flex-start;gap:10px}.lector-solicitudes .historial-libro{padding:16px;gap:0}.lector-solicitudes .historial-libro-icon{display:none}.lector-titulo{flex-direction:column;gap:8px}.lector-solicitudes .historial-libro-info{width:100%}.lector-guia{padding:12px}.lector-siguiente{padding:12px}}

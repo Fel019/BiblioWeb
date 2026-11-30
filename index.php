@@ -3,7 +3,7 @@ include 'conexion.php';
 session_start();
 
 // Verificamos si hay sesión activa
-if (!isset($_SESSION['usuario'])) {
+if (!isset($_SESSION['usuario']) || !in_array($_SESSION['rol'] ?? '', ['administrador', 'bibliotecario', 'alumno', 'profesor'], true)) {
     header("Location: login.php");
     exit;
 }
@@ -14,7 +14,7 @@ if (!isset($_SESSION['usuario'])) {
   <meta charset="UTF-8">
   <title>Inicio | BiblioWeb</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="estilos.css?v=identidad20261019">
+  <link rel="stylesheet" href="estilos.css?v=20260916">
   <style>
     body {
       background: #f4f6fb;
@@ -59,7 +59,7 @@ if (!isset($_SESSION['usuario'])) {
       <a class="active" href="index.php" title="Inicio"><i class="fa-solid fa-house"></i><span> Inicio</span></a>
       <a href="libros_disponibles.php" title="Catálogo"><i class="fa-solid fa-book-open"></i><span> Catálogo</span></a>
       <a href="prestamos_usuario.php" title="Mis préstamos"><i class="fa-solid fa-calendar-check"></i><span> Préstamos</span></a>
-      <a class="portal-exit" href="logout.php" title="Cerrar sesión"><i class="fa-solid fa-arrow-right-from-bracket"></i><span> Salir</span></a>
+      <a href="solicitudes.php">Solicitudes</a><?php include __DIR__.'/includes/avisos_widget.php'; ?><a class="portal-exit" href="logout.php" title="Cerrar sesión"><i class="fa-solid fa-arrow-right-from-bracket"></i><span> Salir</span></a>
     </nav>
   </header>
   <div class="container">
@@ -74,7 +74,7 @@ if (!isset($_SESSION['usuario'])) {
   <a href="usuarios.php" class="btn"><i class="fa-solid fa-users"></i> Gestionar Usuarios</a>
   <a href="libros.php" class="btn"><i class="fa-solid fa-book"></i> Gestión de Libros</a>
   <a href="prestamos.php" class="btn"><i class="fa-solid fa-hand-holding-book"></i> Gestión de Préstamos</a>
-  <a href="reportes.php" class="btn"><i class="fa-solid fa-chart-line"></i> Reportes</a>
+  <a href="solicitudes.php" class="btn">Solicitudes</a><a href="reportes.php" class="btn"><i class="fa-solid fa-chart-line"></i> Reportes</a>
 <?php else: ?>
   <div class="quick-actions">
     <a href="libros_disponibles.php" class="quick-action"><i class="fa-solid fa-book-open-reader"></i><strong>Explorar el catálogo</strong><span>Encuentra títulos y revisa las copias disponibles.</span></a>
@@ -83,5 +83,6 @@ if (!isset($_SESSION['usuario'])) {
 <?php endif; ?>
     <p class="portal-note"><i class="fa-solid fa-circle-info"></i> Si necesitas ayuda, acércate a la biblioteca.</p>
   </div>
+
 </body>
 </html>

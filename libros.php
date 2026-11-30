@@ -24,8 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['agregar_libro'])) {
     $categoria      = trim($_POST['categoria']);
     $cantidad_total = (int) $_POST['cantidad_total'];
 
-    // Por ahora conservamos el comportamiento del proyecto original.
-    $anio = date("Y");
+    // Guardar el año de publicación indicado, no el año de registro.
+    $anioTexto = is_string($_POST['anio_publicacion'] ?? null) ? trim($_POST['anio_publicacion']) : '';
+    $anio = filter_var($anioTexto, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => (int) date('Y')]]);
 
     if ($cantidad_total < 1) {
         $cantidad_total = 1;
@@ -38,6 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['agregar_libro'])) {
         ? 'Disponible'
         : 'No_disponible';
 
+    if ($anio === false) {
+        $error = 'Ingresa un año de publicación válido entre 1 y ' . date('Y') . '.';
+    } else {
     try {
 
         $sql = "INSERT INTO libros
@@ -87,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['agregar_libro'])) {
             $error = "No fue posible registrar el libro.";
         }
     }
+    }
 }
 
 
@@ -130,13 +135,15 @@ $stmtCategorias = $conn->query("SELECT categoria, COUNT(*) AS total FROM libros 
 $categoriasFiltro = $stmtCategorias->fetchAll(PDO::FETCH_ASSOC);
 $categoriaFiltro = trim($_GET['categoria'] ?? '');
 
-if (!empty($_GET['q'])) {
+if (trim($_GET['q'] ?? '') !== '') {
 
     $busqueda = trim($_GET['q']);
 
-    $condiciones[] = "(titulo LIKE :q OR autor LIKE :q OR isbn LIKE :q)";
+    $condiciones[] = "(titulo LIKE :titulo_busqueda OR autor LIKE :autor_busqueda OR isbn LIKE :isbn_busqueda)";
 
-    $params[':q'] = "%" . $busqueda . "%";
+    $params[':titulo_busqueda'] = "%" . $busqueda . "%";
+    $params[':autor_busqueda'] = "%" . $busqueda . "%";
+    $params[':isbn_busqueda'] = "%" . $busqueda . "%";
 }
 
 if ($categoriaFiltro !== '') {
@@ -198,7 +205,7 @@ $libros = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <title>Gestión de Libros | BiblioSys</title>
 
     <link rel="stylesheet"
-          href="estilos.css?v=identidad20261019">
+          href="estilos.css?v=20260916">
 
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -228,32 +235,12 @@ $libros = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <div class="navbar-center">
 
-        <nav class="nav-tabs">
-
-            <a
-                class="active"
-                href="libros.php">
-                Gestión de Libros
-            </a>
-
-            <a href="prestamos.php">
-                Préstamos
-            </a>
-
-            <a href="usuarios.php">
-                Usuarios
-            </a>
-
-            <a href="reportes.php">
-                Reportes
-            </a>
-
-        </nav>
+        <?php include __DIR__.'/includes/gestion_nav.php'; ?>
 
     </div>
 
 
-    <div class="navbar-right">
+    <div class="navbar-right"><?php include __DIR__.'/includes/avisos_widget.php'; ?>
 
         <span>
 
@@ -365,6 +352,7 @@ $libros = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         ?>"
                     >
 
+
                     <select name="categoria">
                         <option value="">Todas las categorías</option>
                         <?php foreach ($categoriasFiltro as $categoria): ?>
@@ -432,6 +420,18 @@ $libros = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         placeholder="ISBN"
                         required
                     >
+                    <input
+                        type="number"
+                        id="anio_publicacion"
+                        name="anio_publicacion"
+                        placeholder="Año de publicación" aria-label="Año de publicación"
+                        min="1"
+                        max="<?php echo date('Y'); ?>"
+                        step="1"
+                        value="<?php echo htmlspecialchars($anioTexto ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                        required
+                    >
+
 
 
                     <select
@@ -770,6 +770,7 @@ $libros = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 </main>
+
 
 
 </body>
